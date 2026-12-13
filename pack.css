@@ -302,6 +302,12 @@ svg.bk { border-radius: 0; overflow: visible; background: none; }
 #sound .ri { font-size: 18px; }
 
 /* Sketch-only: three mat colours, to settle the background. */
+/* the way back to muhraufan.com, shown when that is where the visitor came from */
+#home { position: absolute; z-index: 4990; top: 16px; right: 16px; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 10px; border-radius: 99px; font-size: 13px; font-weight: 700; text-decoration: none; color: #17150f; background: #fffdf8; box-shadow: 0 0 0 1.25px #17150f, 0 3px 0 0 #17150f; transition: translate 0.15s ease-out, box-shadow 0.15s ease-out; }
+#home .ri { font-size: 17px; scale: -1 1; transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+@media (hover: hover) and (pointer: fine) { #home:hover .ri { translate: -2px 0; } }
+#home:active { translate: 0 3px; box-shadow: 0 0 0 1.25px #17150f, 0 0 0 0 #17150f; }
+.from-home #rolls { top: 62px; }
 #rolls { position: absolute; z-index: 5090; top: 16px; right: 16px; display: flex; gap: 6px; padding: 5px; border-radius: 99px; background: rgba(0, 0, 0, 0.28); }
 #rolls button { width: 20px; height: 20px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.7); }
 #rolls button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 2px #fff; }
@@ -310,6 +316,8 @@ svg.bk { border-radius: 0; overflow: visible; background: none; }
 
 @media (max-width: 700px) {
   #rolls { top: auto; right: auto; left: 12px; bottom: 44px; }
+  #home { top: auto; right: auto; left: 14px; bottom: 46px; }
+  .from-home #rolls { top: auto; display: none; }
   /* on a phone the card stands upright: the sticker's panel on top, the words under it */
   .tag { grid-template-columns: none; grid-template-rows: var(--slot) auto; border-radius: 22px;
     --m1: radial-gradient(circle var(--nick) at 0 var(--slot), transparent 97%, #000); --m2: radial-gradient(circle var(--nick) at 100% var(--slot), transparent 97%, #000); }
@@ -352,4 +360,10 @@ svg.bk { border-radius: 0; overflow: visible; background: none; }
 .tag-foot .bars { filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9)); }
 .tag-slot .place:not(.cut) { box-shadow: inset 0 2px 5px rgba(23, 21, 15, 0.14); } /* a shallow well for the sticker */
 .tag .no { box-shadow: 0 0 0 1.5px #17150f, inset 0 1.5px 0 rgba(255, 255, 255, 0.7), inset 0 -1.5px 0 rgba(23, 21, 15, 0.18); } /* foil, stamped in */
+
+/* ?shot: only the sealed pack, for a picture of it */
+.shot, .shot body, .shot #stage { background: transparent !important; }
+.shot #mat, .shot .hint, .shot .corner, .shot #rolls, .shot #repack, .shot #stage::after, .shot .pk-shadow, .shot #scrim, .shot #list { display: none !important; }
+.shot #rig { animation: none !important; transform: none !important; rotate: none !important; }
+.shot #stage::before { display: none !important; }
 

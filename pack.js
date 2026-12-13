@@ -11,7 +11,10 @@ let reduce = reduceMQ.matches;
 reduceMQ.addEventListener("change", (e) => { reduce = e.matches; });
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
-const ROT = -5, ASPECT = 1.46; // how the pack sits on the mat, and its height for its width
+// ?shot draws only the sealed pack, upright on nothing, for tools/pack-shot.sh (the picture muhraufan.com shows).
+const SHOT = new URLSearchParams(location.search).has("shot");
+if (SHOT) document.documentElement.classList.add("shot");
+const ROT = SHOT ? 0 : -5, ASPECT = 1.46; // how the pack sits on the mat, and its height for its width
 const root = document.documentElement.style;
 
 root.setProperty("--FOIL", "linear-gradient(115deg,#FF7AD9 0%,#FFD166 18%,#7CF5B0 36%,#6FC8FF 54%,#B695FF 72%,#FF7AD9 90%,#FFD166 100%)");
@@ -793,7 +796,25 @@ addEventListener("resize", () => {
 });
 // A link can point at one sticker (…/#horizon) or at the opened pack (…/#open).
 const want = location.hash.slice(1);
-if (want === "open" || byId[want]) {
+// Arriving from the pack on muhraufan.com (…/?from=home#open): that page flew its pack to exactly where this one lies,
+// so this one holds still until its pictures are in, then tears. And there is a way back.
+const FROM_HOME = new URLSearchParams(location.search).get("from") === "home";
+if (FROM_HOME) {
+  const here = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), ref = document.referrer;
+  const home = here && /^http:\/\/(localhost|127\.0\.0\.1):/.test(ref) ? new URL(ref).origin + "/" : "https://muhraufan.com/";
+  const back = document.createElement("a");
+  back.id = "home"; back.href = home; back.innerHTML = `${icon("arrow-right")}muhraufan.com`;
+  back.setAttribute("aria-label", "Back to muhraufan.com");
+  // Going back in history, when that is where we came from, returns the page as it was left, at the same scroll.
+  back.addEventListener("click", (e) => { if (ref && ref.startsWith(home) && history.length > 1 && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); history.back(); } });
+  stage.append(back);
+  document.documentElement.classList.add("from-home");
+}
+if (want === "open" && FROM_HOME && !reduce) {
+  rig.classList.remove("sway");
+  const go = () => tearByItself();
+  if (document.readyState === "complete") go(); else { const t = setTimeout(go, 1200); addEventListener("load", () => { clearTimeout(t); go(); }, { once: true }); }
+} else if (want === "open" || byId[want]) {
   tearByItself();
   if (byId[want]) { const it = pieces.find((p) => p.dataset.app === want), go = () => (busy || auto || it._air || state !== "open" ? setTimeout(go, 120) : focus(it)); setTimeout(go, 400); }
 }
