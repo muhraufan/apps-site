@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" data-bg="green" class="own-motion">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apps by Raufan</title>
+<link rel="stylesheet" href="shared/base.css?v=afa7b06929">
+<link rel="stylesheet" href="shared/stick.css?v=afa7b06929">
+<link rel="stylesheet" href="pack.css?v=afa7b06929">
+<meta name="description" content="Everything Raufan has made, as a pack of stickers. Tear it open, peel one off, pick one up.">
+<meta name="theme-color" content="#1d6b52">
+<link rel="canonical" href="https://apps.muhraufan.com/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://apps.muhraufan.com/">
+<meta property="og:title" content="Apps by Raufan">
+<meta property="og:description" content="Everything Raufan has made, as a pack of stickers. Tear it open, peel one off, pick one up.">
+<meta property="og:image" content="https://apps.muhraufan.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>#rolls { display: none; }</style>
+</head>
+<body>
+<main id="stage" class="packed">
+  <h1 class="sr">Apps by Raufan: a sticker pack of everything I've made</h1>
+
+  <svg id="mat" aria-hidden="true"></svg>
+
+  <div id="rig" class="sway">
+    <div class="pk pk-shadow"></div>
+    <div class="pk pk-back"></div>
+    <!-- the stickers go here, between the two layers of the bag -->
+    <div class="pk pk-front"><div class="film"></div><div class="seal"></div></div>
+    <!-- the header card and the film above the tear line, front and back (pack.js fills them in) -->
+    <div class="pk pk-top">
+      <div class="top-front"><div class="top-shape" id="top-a"></div><span class="tab" id="tab"></span></div>
+      <div class="top-backwrap"><div class="top-back"><div class="top-shape" id="top-b"></div><span class="tab rear" id="tab-b"></span></div></div>
+    </div>
+    <div class="pk pk-hit"><button id="hit" type="button" aria-label="Tear the sticker pack open"></button></div>
+  </div>
+
+  <div id="scrim"></div>
+  <section id="info" aria-live="polite"></section>
+
+  <p class="hint packed-only">Pull the tab across to open it</p>
+  <p class="hint opened-only">Pick one up</p>
+  <p class="corner" id="by">Made by <a href="https://muhraufan.com">Raufan</a>, a designer</p>
+  <button class="corner" id="sound" type="button" aria-pressed="true"></button>
+  <div id="rolls" role="group" aria-label="Mat colour (sketch only)"></div>
+
+  <!-- the same list, for screen readers and search engines -->
+  <ul class="sr" id="list"></ul>
+</main>
+
+<script src="shared/reicon.js?v=afa7b06929"></script>
+<script src="shared/stickers.js?v=afa7b06929"></script>
+<script src="shared/apps.js?v=afa7b06929"></script>
+<script src="sound.js?v=afa7b06929"></script>
+<script src="pack.js?v=afa7b06929"></script>
+</body>
+</html>

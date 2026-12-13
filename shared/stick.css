@@ -1,0 +1,93 @@
+/* App icons made into stickers, in the Day to Day sticker style:
+   ink outline 1.25, a white die-cut rim, a white shine, a slight tilt (BRAND.md §4). */
+
+@property --peel { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+
+:root {
+  --ink: #17150f;
+  --yellow: #ffc629; --red: #ff4b2b; --blue: #2f6bff; --green: #3ddc84; --pink: #ff9ec0;
+  --cream: #ffe9bf; --sky: #dce6ff;
+}
+
+.sticker {
+  --s: 120px; --t: 0deg; --k: 1;
+  position: relative; display: block; flex: none;
+  width: var(--s); height: var(--s);
+  transform: rotate(var(--t)) scale(var(--k));
+  filter: drop-shadow(0 calc(var(--s) * 0.02) calc(var(--s) * 0.025) rgba(23, 21, 15, 0.28));
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1), filter 0.3s, --peel 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A square app icon: rounded white rim, the icon inside with an ink line. */
+.sticker .face {
+  position: absolute; inset: 0;
+  padding: calc(var(--s) * 0.065);
+  background: #fff; border-radius: 28%;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--peel)), calc(100% - var(--peel)) 100%, 0 100%);
+}
+.sticker .pic {
+  display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 23%;
+  box-shadow: 0 0 0 max(1.25px, calc(var(--s) * 0.011)) var(--ink);
+}
+.sticker .pic img {
+  width: 100%; height: 100%; object-fit: cover; transform: scale(var(--zoom, 1));
+  pointer-events: none; -webkit-user-drag: none; user-select: none;
+}
+.sticker .face::after { /* shine */
+  content: ""; position: absolute; inset: calc(var(--s) * 0.065); border-radius: 23%;
+  background:
+    radial-gradient(60% 35% at 26% 14%, rgba(255, 255, 255, 0.55), transparent 70%),
+    linear-gradient(128deg, rgba(255, 255, 255, 0.28) 0 22%, transparent 34%);
+  pointer-events: none;
+}
+
+/* The corner that lifts: the back of the sticker, folded over. */
+.sticker .flap {
+  position: absolute; right: 0; bottom: 0;
+  width: var(--peel); height: var(--peel);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  background: linear-gradient(135deg, #fffefb 0%, #ece7dc 55%, #d8d1c2 100%);
+  pointer-events: none;
+}
+
+/* A cut-out shape (The Weekend Project's mark): the rim follows the drawing. */
+.sticker.free .face { background: none; padding: 0; border-radius: 0; clip-path: none; }
+.sticker.free .pic { overflow: visible; border-radius: 0; box-shadow: none; }
+.sticker.free .pic img { object-fit: contain; filter: url(#diecut); }
+.sticker.free .face::after, .sticker.free .flap { display: none; }
+
+/* Status, as a small label stuck on top. */
+.sticker .badge {
+  position: absolute; top: -4%; right: -10%; z-index: 2;
+  font-size: max(10px, calc(var(--s) * 0.11)); font-weight: 700; line-height: 1;
+  padding: 0.38em 0.6em 0.42em; border-radius: 99px;
+  background: var(--yellow); color: var(--ink);
+  box-shadow: 0 0 0 1.25px var(--ink), 0 0 0 calc(1.25px + 0.22em) #fff;
+  transform: rotate(12deg);
+}
+.sticker .badge.beta { background: var(--pink); }
+
+/* Day to Day's own little stickers, used as they are (they bring their own rim). */
+.mini { --s: 56px; --t: 0deg; --k: 1; position: relative; display: block; width: var(--s); height: var(--s); transform: rotate(var(--t)) scale(var(--k)); transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1), filter 0.3s; filter: drop-shadow(0 calc(var(--s) * 0.03) calc(var(--s) * 0.04) rgba(23, 21, 15, 0.25)); }
+.mini svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* Picking one up, and slapping it down. */
+.can-drag { cursor: grab; touch-action: none; user-select: none; }
+.sticker.can-drag:hover, .mini.can-drag:hover { --k: 1.04; --peel: 20%; }
+.mini.can-drag:hover { --k: 1.1; }
+.lifted { --k: 1.12 !important; --peel: 0% !important; cursor: grabbing; transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), filter 0.2s; }
+.lifted { filter: drop-shadow(0 calc(var(--s) * 0.12) calc(var(--s) * 0.1) rgba(23, 21, 15, 0.3)) !important; }
+.slap { animation: slap 0.32s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes slap {
+  0% { transform: rotate(var(--t)) scale(1.12); }
+  45% { transform: rotate(var(--t)) scale(0.94); }
+  100% { transform: rotate(var(--t)) scale(1); }
+}
+.nudge { animation: nudge 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes nudge {
+  0% { transform: rotate(var(--t)) scale(1); }
+  35% { transform: rotate(calc(var(--t) - 7deg)) scale(1.1); }
+  70% { transform: rotate(calc(var(--t) + 4deg)) scale(1.04); }
+  100% { transform: rotate(var(--t)) scale(1); }
+}

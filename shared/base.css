@@ -1,0 +1,54 @@
+@font-face { font-family: "Plus Jakarta Sans"; src: url(fonts/PlusJakartaSans-Medium.woff) format("woff"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url(fonts/PlusJakartaSans-SemiBold.woff) format("woff"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url(fonts/PlusJakartaSans-Bold.woff) format("woff"); font-weight: 700; font-display: swap; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-weight: 500;
+  color: #1b1712;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+h1, h2, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+
+.ri { width: 1em; height: 1em; flex: none; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 600; line-height: 1;
+  padding: 5px 8px 5px 6px; border-radius: 99px;
+  background: rgba(27, 23, 18, 0.06);
+}
+.chip .ri { font-size: 14px; }
+.chip.soon { background: none; box-shadow: inset 0 0 0 1px rgba(27, 23, 18, 0.16); color: rgba(27, 23, 18, 0.62); }
+
+.links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; font-weight: 600; }
+.links a { display: inline-flex; align-items: center; gap: 2px; text-decoration: none; border-bottom: 1.5px solid rgba(27, 23, 18, 0.18); padding-bottom: 1px; }
+.links a:hover { border-color: currentColor; }
+.links .ri { font-size: 15px; }
+
+.byline { font-size: 14px; }
+.byline a { text-decoration: none; border-bottom: 1.5px solid rgba(27, 23, 18, 0.2); }
+
+/* Sketch switcher, only while choosing a direction. */
+.switcher {
+  position: fixed; right: 12px; bottom: 12px; z-index: 100;
+  display: flex; gap: 2px; padding: 3px; border-radius: 99px;
+  background: rgba(20, 18, 15, 0.86); backdrop-filter: blur(8px);
+  font-size: 12px; font-weight: 600;
+}
+.switcher a { color: #fff; text-decoration: none; padding: 6px 10px; border-radius: 99px; opacity: 0.7; }
+.switcher a[aria-current] { background: rgba(255, 255, 255, 0.16); opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* A page that handles reduced motion itself (the sticker pack) opts out with class="own-motion" on <html>. */
+  :root:not(.own-motion) *, :root:not(.own-motion) *::before, :root:not(.own-motion) *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}
+@font-face { font-family: "Plus Jakarta Sans"; src: url(fonts/PlusJakartaSans-ExtraBold.ttf) format("truetype"); font-weight: 800; font-display: swap; }
