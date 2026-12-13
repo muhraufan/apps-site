@@ -157,6 +157,8 @@ body { background: var(--bg); color: var(--fg); transition: background-color 0.4
 .opened .pk-back, .opened .pk-front, .opened .pk-shadow { transition: translate 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
 .bag-up .pk-back, .bag-up .pk-front { translate: -5px -12px; } /* the empty bag lifts under the pointer: it can be clicked */
 .bag-up .pk-shadow { translate: 2px 2px; }
+/* once the header is torn off, the shadow is the bag's alone: it starts below where the header was, turning about the same point */
+.opened .pk-shadow { top: calc(var(--py) + var(--hh)); height: calc(var(--ph) - var(--hh)); transform-origin: 50% calc(var(--ph) / 2 - var(--hh)); }
 
 /* Peeling one off the mat: the same fold as the pack's top, on a sticker. */
 .backwrap { position: absolute; inset: 0; transform-origin: 0 0; display: none; pointer-events: none; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.42)); }
