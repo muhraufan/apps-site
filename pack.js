@@ -588,14 +588,25 @@ addEventListener("pointermove", (e) => { if (focused && (e.pointerType === "mous
    back, further the further you pull. Let go early and it lies back down. Pull far enough and it
    comes off in your hand: it follows you, swinging a little, an edge still curled, until you let
    go and it is pressed down again. */
-// One sticker can be stuck on another (el._on). Whatever is on a sticker goes where it goes.
-const ridersOf = (el) => pieces.filter((p) => { for (let b = p._on; b; b = b._on) if (b === el) return true; return false; });
+// One sticker can lie on another. Whatever is on a sticker goes where it goes (ridersOf); el._on is only what it was last put down on.
 const zOf = (el) => +el.style.zIndex || 0;
-const raise = (el) => { el.style.zIndex = ++topZ + 20; ridersOf(el).sort((a, b) => zOf(a) - zOf(b)).forEach((p) => { p.style.zIndex = ++topZ + 20; }); };
+// Two stickers overlap if their squares do by more than a graze (a few pixels, or only the rounded corners).
+const overlap = (a, b) => {
+  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), half = (a._s + b._s) * 0.47;
+  const ox = half - Math.abs(ra.left + ra.width / 2 - rb.left - rb.width / 2), oy = half - Math.abs(ra.top + ra.height / 2 - rb.top - rb.height / 2);
+  return ox > 3 && oy > 3 && ox + oy > Math.min(a._s, b._s) * 0.14;
+};
+// What rides on a sticker: everything lying on top of it, however little of it, and everything lying on those. It is read off the mat
+// as it is (what overlaps, and which is higher), so it holds however the pile came about: put down, thrown, or slid under.
+const ridersOf = (el) => {
+  const out = [], walk = (base) => { for (const p of pieces) if (p !== el && !out.includes(p) && zOf(p) > zOf(base) && overlap(base, p)) { out.push(p); walk(p); } };
+  walk(el); return out;
+};
+const raise = (el) => { const on = ridersOf(el); el.style.zIndex = ++topZ + 20; on.sort((a, b) => zOf(a) - zOf(b)).forEach((p) => { p.style.zIndex = ++topZ + 20; }); };
 const shift = (list, dx, dy) => { for (const p of list) { p.style.left = parseFloat(p.style.left) + (dx / G.W) * 100 + "%"; p.style.top = parseFloat(p.style.top) + (dy / G.H) * 100 + "%"; } };
-const under = (el, x, y) => { // the sticker this one was put down on, if any
+const under = (el) => { // the topmost sticker this one was put down on, if any
   const mine = ridersOf(el);
-  return pieces.filter((p) => p !== el && !mine.includes(p)).filter((p) => { const r = p.getBoundingClientRect(); return Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) < p._s * 0.46; }).sort((a, b) => zOf(b) - zOf(a))[0] || null;
+  return pieces.filter((p) => p !== el && !mine.includes(p) && overlap(el, p)).sort((a, b) => zOf(b) - zOf(a))[0] || null;
 };
 const PEEL_AT = 0.85; // how much of a sticker is peeled before it comes off
 const reachOf = (el, n) => (el._round ? el._s * el._round : el._s * 0.22 * (Math.abs(n.x) + Math.abs(n.y)) + el._s * 0.28); // centre to edge, along n
@@ -636,24 +647,55 @@ const peelDrag = (el, e) => {
   e.preventDefault();
   const p0 = { x: e.clientX, y: e.clientY }, s = el._s, P = el._parts, turn = (-el._t * Math.PI) / 180;
   let moved = false, free = false, n = { x: 1, y: 0 }, reach = s / 2, adv = 0, ptr = p0, pos = null, off = { x: 0, y: 0 }, tick = 0, raf = 0, swing = 0, lastZ = 0, riders = [], vel = { x: 0, y: 0 }, seen = { x: p0.x, y: p0.y, t: performance.now() };
-  const draw = () => { if (adv > 0.5) fold(P, { x: s / 2 + n.x * (adv - reach), y: s / 2 + n.y * (adv - reach) }, n, -s * 2, s * 3); else flat(P); };
-  const done = () => { flat(P); el.classList.remove("peel"); el.style.removeProperty("--peel"); el.style.removeProperty("--k"); el._rolling = false; el._drag = false; el._stop = el._settle = null; };
+  // What is stuck on this one bends, lifts, swings and lands with it, as one piece (stack: each rider and where its middle is from this one's).
+  // Each is folded along the same line, worked out in its own square. The folded-over flap lies on top of them all, so it is drawn
+  // once more above them: flap, a copy of this sticker that shows only its back.
+  let stack = [], flap = null;
+  const rot = (v, deg) => { const a = (deg * Math.PI) / 180, c = Math.cos(a), q = Math.sin(a); return { x: v.x * c - v.y * q, y: v.x * q + v.y * c }; };
+  const mid = (p) => ({ x: (parseFloat(p.style.left) / 100) * G.W, y: (parseFloat(p.style.top) / 100) * G.H });
+  const gather = () => {
+    riders = ridersOf(el); if (!riders.length) return;
+    const c = mid(el);
+    stack = riders.map((p) => { const q = mid(p); p._drag = true; p._unpeek?.(); p.classList.remove("slap", "nudge"); return { p, x: q.x - c.x, y: q.y - c.y }; });
+    flap = parts(el.cloneNode(true));
+    flap.removeAttribute("data-app"); flap.removeAttribute("id"); flap.tabIndex = -1; flap.setAttribute("aria-hidden", "true");
+    flap.style.pointerEvents = "none"; flap.style.transition = "none"; flap.style.zIndex = ++topZ + 20;
+    flap._parts.front.style.visibility = "hidden";
+    el.parentNode.append(flap);
+  };
+  const place = () => { // the riders and the flap go where this one is, turned as it is turned
+    const a = parseFloat(el.style.rotate) || 0;
+    for (const r of stack) { const o = rot(r, a); r.p.style.left = ((pos.x + o.x) / G.W) * 100 + "%"; r.p.style.top = ((pos.y + o.y) / G.H) * 100 + "%"; r.p.style.rotate = el.style.rotate; }
+    if (flap) { flap.style.left = el.style.left; flap.style.top = el.style.top; flap.style.rotate = el.style.rotate; }
+  };
+  const draw = () => {
+    const on = adv > 0.5, m = { x: s / 2 + n.x * (adv - reach), y: s / 2 + n.y * (adv - reach) };
+    if (on) fold(P, m, n, -s * 2, s * 3); else flat(P);
+    if (flap) { if (on) fold(flap._parts, m, n, -s * 2, s * 3); else flat(flap._parts); flap._parts.front.style.visibility = "hidden"; }
+    for (const r of stack) {
+      if (!on) { flat(r.p._parts); continue; }
+      const sr = r.p._s, w = rot({ x: m.x - s / 2, y: m.y - s / 2 }, el._t), l = rot({ x: w.x - r.x, y: w.y - r.y }, -r.p._t);
+      fold(r.p._parts, { x: l.x + sr / 2, y: l.y + sr / 2 }, rot(n, el._t - r.p._t), -sr * 2, sr * 3);
+    }
+  };
+  const done = () => { flat(P); for (const r of stack) { flat(r.p._parts); r.p.classList.remove("lifted"); r.p.style.rotate = ""; r.p._drag = false; } stack = []; flap?.remove(); flap = null; el.classList.remove("peel"); el.style.removeProperty("--peel"); el.style.removeProperty("--k"); el._rolling = false; el._drag = false; el._stop = el._settle = null; };
   const carry = (now) => {
     const dt = clamp(now - tick, 1, 50); tick = now;
     const tx = ptr.x + off.x, ty = ptr.y + off.y, mx = (tx - pos.x) * mix(0.3, dt), my = (ty - pos.y) * mix(0.3, dt);
-    pos.x += mx; pos.y += my; shift(riders, mx, my);
+    pos.x += mx; pos.y += my;
     swing += (clamp((tx - pos.x) * 0.3, -15, 15) - swing) * mix(0.25, dt);
     el.style.left = (pos.x / G.W) * 100 + "%"; el.style.top = (pos.y / G.H) * 100 + "%";
     el.style.rotate = reduce ? "" : swing.toFixed(2) + "deg";
+    place();
     adv += (reach * 0.3 - adv) * mix(0.22, dt); draw(); // it straightens out in the hand, but an edge stays curled
     raf = requestAnimationFrame(carry);
   };
   const comeOff = () => {
-    free = true; el._on = null; riders = ridersOf(el);
+    free = true; el._on = null;
     const r = el.getBoundingClientRect();
     pos = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     off = { x: pos.x - p0.x, y: pos.y - p0.y }; tick = performance.now(); // it comes to the hand by the spot that was pressed, not by its middle
-    el.classList.add("lifted"); sfx.pop(); buzz(10);
+    el.classList.add("lifted"); for (const r of stack) r.p.classList.add("lifted"); sfx.pop(); buzz(10);
     raf = requestAnimationFrame(carry);
   };
   el.classList.add("pressed");
@@ -669,6 +711,7 @@ const peelDrag = (el, e) => {
       raise(el);
       el.classList.remove("slap", "nudge"); el.classList.add("peel");
       el.style.setProperty("--peel", "0%"); el.style.setProperty("--k", 1);
+      gather();
     }
     if (free) return;
     const ux = dx / dist, uy = dy / dist;
@@ -694,7 +737,15 @@ const peelDrag = (el, e) => {
     const down = () => { // pressed down, on the mat or on another sticker
       el.classList.remove("lifted"); el.style.rotate = "";
       const t = +rnd(-9, 9).toFixed(1);
+      const dT = t - el._t;
       el.style.setProperty("--t", t + "deg"); el._t = t;
+      for (const r of stack) { // the stack turns with it, about its middle, and is pressed down with it
+        const o = rot(r, dT), nt = +(r.p._t + dT).toFixed(1); r.x = o.x; r.y = o.y;
+        r.p._t = nt; r.p.style.setProperty("--t", nt + "deg"); r.p.style.rotate = ""; r.p.classList.remove("lifted");
+        r.p.style.left = ((pos.x + o.x) / G.W) * 100 + "%"; r.p.style.top = ((pos.y + o.y) / G.H) * 100 + "%";
+        void r.p.offsetWidth; r.p.classList.add("slap");
+      }
+      if (flap) { flap.style.setProperty("--t", t + "deg"); flap.style.rotate = ""; }
       el._settle = done; el._stop = tween(adv, 0, 120, (v) => { adv = v; draw(); }, done);
       const base = under(el, pos.x, pos.y);
       el._on = base;
@@ -708,9 +759,10 @@ const peelDrag = (el, e) => {
     el._settle = () => { el.classList.remove("lifted"); el.style.rotate = ""; el._on = null; done(); };
     el._stop = tween(0, 1, 260 + far * 0.5, (k) => {
       const x = from.x + (to.x - from.x) * k, y = from.y + (to.y - from.y) * k;
-      shift(riders, x - pos.x, y - pos.y); pos = { x, y };
+      pos = { x, y };
       el.style.left = (x / G.W) * 100 + "%"; el.style.top = (y / G.H) * 100 + "%";
       el.style.rotate = (sw * (1 - k) + spin * k).toFixed(2) + "deg";
+      place();
       adv += (0 - adv) * 0.2; draw();
     }, down);
   };
