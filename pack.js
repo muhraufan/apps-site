@@ -763,8 +763,10 @@ for (const el of pieces) {
 // The empty bag is a button once the pack is open.
 const bagBtn = document.createElement("button");
 bagBtn.type = "button"; bagBtn.id = "repack"; bagBtn.setAttribute("aria-label", "Put the stickers back in the pack");
-bagBtn.style.cssText = "position:absolute;z-index:44;right:0;bottom:0;width:26%;height:30%;min-width:140px;background:none;border:0;cursor:pointer;display:none";
-stage.appendChild(bagBtn);
+// It is a part of the pack like the others (.pk), so it lies exactly over the bag, tilt and all, wherever the bag is.
+bagBtn.className = "pk"; bagBtn.style.display = "none";
+$(".pk-front").after(bagBtn);
+bagBtn._s = 1; bagBtn._t = ROT; pkBag.push(bagBtn);   // laid out and moved with the bag
 bagBtn.addEventListener("click", repack);
 bagBtn.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !busy && !spilling) { stage.classList.add("bag-up"); sfx.crinkle(2); } });
 bagBtn.addEventListener("pointerleave", () => stage.classList.remove("bag-up"));
