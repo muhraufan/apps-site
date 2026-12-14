@@ -32,7 +32,16 @@ body { background: var(--bg); color: var(--fg); transition: background-color 0.4
   margin: calc(var(--ph) / -2) 0 0 calc(var(--pw) / -2);
   rotate: var(--prot); pointer-events: none;
 }
-.pk-shadow { z-index: 0; transform: translate(10px, 22px); border-radius: 12px; background: var(--shade); filter: blur(22px); opacity: 0.8; }
+.pk-shadow { z-index: 0; transform: translate(10px, 22px); opacity: 0.8; }
+/* In two parts, each blurred once and then left alone. The header's part is cut back along the tear as the header comes away
+   (the cut is made outside the blur, and lies under what is left of the header), and is gone once the header is off.
+   It reaches down past the bag's top edge, so the two read as one shadow while the pack is whole. */
+.sh-top, .sh-bag, .sh-top b { position: absolute; left: 0; right: 0; }
+.sh-top { top: 0; bottom: 0; transition: opacity 0.2s ease-out; }
+.sh-top b { top: 0; height: calc(var(--hh) + 44px); border-radius: 12px 12px 0 0; }
+.sh-bag { top: var(--hh); bottom: 0; border-radius: 12px; }
+.sh-top b, .sh-bag { background: var(--shade); filter: blur(22px); will-change: transform; }
+.opened .sh-top { opacity: 0; }
 
 /* The cello bag, in two layers with the stickers between them. */
 .pk-back { z-index: 1; clip-path: var(--below); }
@@ -148,18 +157,23 @@ body { background: var(--bg); color: var(--fg); transition: background-color 0.4
 }
 #stage .sticker:focus-visible { outline: 3px solid var(--fg); outline-offset: 6px; border-radius: 28%; }
 .packed .sticker, .packed .mini { pointer-events: none; }
+/* a word sticker is its drawn shape, not the square it is drawn in: the mat round it is the mat */
+#stage .word, .word svg { pointer-events: none; }
+.opened .word .tiltbox svg > * { pointer-events: auto; }
+.opened .word .tiltbox svg g, .opened .word .tiltbox svg g * { pointer-events: none; }
 .opened .sticker, .opened .mini { cursor: grab; touch-action: none; }
 @media (hover: hover) and (pointer: fine) { /* a tap on a phone would leave the sticker enlarged */
   .opened .sticker:not(.is-focus):hover { --k: 1.05; }
   .opened .mini:hover { --k: 1.12; }
+  .opened .mini.word:hover { --k: 1.05; } /* nearly an app sticker's size, so it grows like one */
 }
 #stage .pressed { --k: 0.97 !important; transition: transform 0.16s ease-out, filter 0.16s !important; } /* a finger on it, before it is pulled or let go */
 .opened .pk-back, .opened .pk-front, .opened .pk-shadow { transition: translate 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
 .bag-up .pk-back, .bag-up .pk-front { translate: -5px -12px; } /* the empty bag lifts under the pointer: it can be clicked */
 .bag-up .pk-shadow { translate: 2px 2px; }
 #repack { z-index: 44; padding: 0; background: none; border: 0; cursor: pointer; pointer-events: auto; }
-/* once the header is torn off, the shadow is the bag's alone: it starts below where the header was, turning about the same point */
-.opened .pk-shadow, #repack { top: calc(var(--py) + var(--hh)); height: calc(var(--ph) - var(--hh)); transform-origin: 50% calc(var(--ph) / 2 - var(--hh)); }
+/* the button covers the bag alone: it starts below where the header was, turning about the same point */
+#repack { top: calc(var(--py) + var(--hh)); height: calc(var(--ph) - var(--hh)); transform-origin: 50% calc(var(--ph) / 2 - var(--hh)); }
 
 /* Peeling one off the mat: the same fold as the pack's top, on a sticker. */
 .backwrap { position: absolute; inset: 0; transform-origin: 0 0; display: none; pointer-events: none; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.42)); }

@@ -43,11 +43,12 @@ const turned = (m, n, k) => {
 const fold = (p, m, n, lo, hi) => {
   p.front.style.clipPath = halfPlane(m, n, 1, lo, hi);
   p.back.style.clipPath = halfPlane(m, n, -1, lo, hi);
+  if (p.shade) p.shade.style.clipPath = p.front.style.clipPath; // its shadow on the mat goes where it is no longer
   p.wrap.style.display = "block";
   p.wrap.style.transform = turned(m, n, 2);
   if (p.curl) p.curl.style.transform = `translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px) rotate(${Math.atan2(n.y, n.x).toFixed(4)}rad)`;
 };
-const flat = (p) => { p.front.style.clipPath = ""; p.front.style.transform = ""; p.front.style.visibility = ""; p.back.style.clipPath = ""; p.wrap.style.display = ""; };
+const flat = (p) => { if (p.shade) p.shade.style.clipPath = ""; p.front.style.clipPath = ""; p.front.style.transform = ""; p.front.style.visibility = ""; p.back.style.clipPath = ""; p.wrap.style.display = ""; };
 
 /* ── the header card ── */
 const burst = (() => { // the "9 pcs" seal
@@ -73,7 +74,7 @@ $("#top-b").innerHTML = `
   </div>
   <div class="curlbox"><i class="curl"></i></div>`;
 $("#tab").innerHTML = $("#tab-b").innerHTML = `Tear ${icon("arrow-right")}`;
-const lid = { front: $(".top-front"), wrap: $(".top-backwrap"), back: $(".top-back"), curl: $("#top-b .curl") };
+const lid = { front: $(".top-front"), wrap: $(".top-backwrap"), back: $(".top-back"), curl: $("#top-b .curl"), shade: $(".sh-top") };
 
 /* ── the stickers ── */
 const BACK = "#f3efe6";
@@ -138,6 +139,7 @@ const makeWord = (name) => {
   el.className = "mini word"; el.dataset.word = name;
   el.innerHTML = `<span class="tiltbox"><svg viewBox="0 0 100 100" role="img" aria-label="${w.label}">${w.svg}</svg></span><span class="backwrap"><span class="back"><svg class="bk" viewBox="0 0 100 100" aria-hidden="true"><path d="${w.shape}" fill="${BACK}" stroke="${BACK}" stroke-width="9" stroke-linejoin="round"/></svg></span></span>`;
   el._round = 0.5;
+  if (name === "key") el._reach = (n) => Math.abs(n.x) * 0.48 + Math.abs(n.y) * 0.285; // the tag is wide and low: its edge is nearer above and below
   return parts(el);
 };
 
@@ -384,19 +386,19 @@ const open = () => {
   }, () => flat(lid), easeInOut);
   fly(pkTop, before[0], { duration: 760, easing: "cubic-bezier(0.25, 1.1, 0.3, 1)" });
   // the stickers tumble out, the top of the pile first
-  const order = [...pieces].reverse();
+  const order = [...pieces].reverse(), gap = Math.min(52, 780 / (order.length - 1)); // the whole spill takes the same time however many there are
   let landed = 0; // they land in their own order, and the sound counts them as they come
   order.forEach((el, i) => {
     const a = before[movers.indexOf(el)];
     el.style.zIndex = 2 + pieces.indexOf(el); el._air = true;
-    const anim = fly(el, a, { duration: 640 + rnd(0, 160), delay: 90 + i * 52, spin: rnd(-50, 50), hop: rnd(20, 70) });
+    const anim = fly(el, a, { duration: 640 + rnd(0, 160), delay: 90 + i * gap, spin: rnd(-50, 50), hop: rnd(20, 70) });
     anim.finished.then(() => { el._air = false; el.classList.remove("slap", "nudge"); void el.offsetWidth; el.classList.add("slap"); sfx.patter(landed++, order.length, !el.dataset.app); if (landed % 3 === 1) buzz(4); }).catch(() => {});
   });
   // then the empty bag slides off to the corner
   pkBag.forEach((el) => fly(el, before[movers.indexOf(el)], { duration: 760, delay: 260, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }));
   spilling = true;
   setTimeout(() => { busy = false; }, ms(200)); // the stickers that have landed can be taken while the rest are still coming
-  setTimeout(() => { spilling = false; pieces.forEach((el) => { el._air = false; }); }, ms(90 + order.length * 52 + 900));
+  setTimeout(() => { spilling = false; pieces.forEach((el) => { el._air = false; }); }, ms(90 + order.length * gap + 900));
 };
 
 // Putting them all back: click the empty bag.
@@ -409,8 +411,9 @@ const repack = () => {
   pieces.forEach((el) => { el._placed = false; el._on = null; el.style.zIndex = ""; });
   flat(lid); layout();
   pkBag.forEach((el) => fly(el, before[movers.indexOf(el)], { duration: 520 }));
-  pieces.forEach((el, i) => fly(el, before[movers.indexOf(el)], { duration: 520, delay: 160 + i * 34, spin: rnd(-30, 30), hop: 30 }));
-  const last = fly(pkTop, before[0], { duration: 560, delay: 160 + pieces.length * 34 + 80, easing: "cubic-bezier(0.25, 1.1, 0.3, 1)" });
+  const gap = Math.min(34, 510 / (pieces.length - 1));
+  pieces.forEach((el, i) => fly(el, before[movers.indexOf(el)], { duration: 520, delay: 160 + i * gap, spin: rnd(-30, 30), hop: 30 }));
+  const last = fly(pkTop, before[0], { duration: 560, delay: 160 + pieces.length * gap + 80, easing: "cubic-bezier(0.25, 1.1, 0.3, 1)" });
   sfx.crinkle(6);
   last.finished.then(() => { stage.classList.replace("opened", "packed"); rig.classList.add("sway"); busy = false; sfx.slap(0.8); });
 };
@@ -645,7 +648,7 @@ const under = (el) => { // the topmost sticker this one was put down on, if any
   return pieces.filter((p) => p !== el && !mine.includes(p) && overlap(el, p)).sort((a, b) => zOf(b) - zOf(a))[0] || null;
 };
 const PEEL_AT = 0.85; // how much of a sticker is peeled before it comes off
-const reachOf = (el, n) => (el._round ? el._s * el._round : el._s * 0.22 * (Math.abs(n.x) + Math.abs(n.y)) + el._s * 0.28); // centre to edge, along n
+const reachOf = (el, n) => (el._reach ? el._s * el._reach(n) : el._round ? el._s * el._round : el._s * 0.22 * (Math.abs(n.x) + Math.abs(n.y)) + el._s * 0.28); // centre to edge, along n
 // The lifted sticker sits on its card. Pull it and it peels off the card the same way; once it is off, it goes back to the mat.
 const peelOffCard = (el, e) => {
   const p0 = { x: e.clientX, y: e.clientY }, s = el._s, P = el._parts, turn = (-el._t * Math.PI) / 180;
@@ -692,7 +695,7 @@ const peelDrag = (el, e) => {
   const gather = () => {
     riders = ridersOf(el); if (!riders.length) return;
     const c = mid(el);
-    stack = riders.map((p) => { const q = mid(p); p._drag = true; p._unpeek?.(); p.classList.remove("slap", "nudge"); return { p, x: q.x - c.x, y: q.y - c.y }; });
+    stack = riders.map((p) => { const q = mid(p); p._drag = true; p._unpeek?.(); p.classList.remove("slap", "nudge"); p.classList.add("peel"); return { p, x: q.x - c.x, y: q.y - c.y }; });
     flap = parts(el.cloneNode(true));
     flap.removeAttribute("data-app"); flap.removeAttribute("id"); flap.tabIndex = -1; flap.setAttribute("aria-hidden", "true");
     flap.style.pointerEvents = "none"; flap.style.transition = "none"; flap.style.zIndex = ++topZ + 20;
@@ -700,8 +703,8 @@ const peelDrag = (el, e) => {
     el.parentNode.append(flap);
   };
   const place = () => { // the riders and the flap go where this one is, turned as it is turned
-    const a = parseFloat(el.style.rotate) || 0;
-    for (const r of stack) { const o = rot(r, a); r.p.style.left = ((pos.x + o.x) / G.W) * 100 + "%"; r.p.style.top = ((pos.y + o.y) / G.H) * 100 + "%"; r.p.style.rotate = el.style.rotate; }
+    const a = parseFloat(el.style.rotate) || 0, k = el.classList.contains("lifted") ? 1.12 : 1; // lifted, the whole stack grows about this one's middle
+    for (const r of stack) { const o = rot({ x: r.x * k, y: r.y * k }, a); r.p.style.left = ((pos.x + o.x) / G.W) * 100 + "%"; r.p.style.top = ((pos.y + o.y) / G.H) * 100 + "%"; r.p.style.rotate = el.style.rotate; }
     if (flap) { flap.style.left = el.style.left; flap.style.top = el.style.top; flap.style.rotate = el.style.rotate; }
   };
   const draw = () => {
@@ -714,7 +717,7 @@ const peelDrag = (el, e) => {
       fold(r.p._parts, { x: l.x + sr / 2, y: l.y + sr / 2 }, rot(n, el._t - r.p._t), -sr * 2, sr * 3);
     }
   };
-  const done = () => { flat(P); for (const r of stack) { flat(r.p._parts); r.p.classList.remove("lifted"); r.p.style.rotate = ""; r.p._drag = false; } stack = []; flap?.remove(); flap = null; el.classList.remove("peel"); el.style.removeProperty("--peel"); el.style.removeProperty("--k"); el._rolling = false; el._drag = false; el._stop = el._settle = null; };
+  const done = () => { flat(P); for (const r of stack) { flat(r.p._parts); r.p.classList.remove("lifted", "peel"); r.p.style.rotate = ""; r.p._drag = false; } stack = []; flap?.remove(); flap = null; el.classList.remove("peel"); el.style.removeProperty("--peel"); el.style.removeProperty("--k"); el._rolling = false; el._drag = false; el._stop = el._settle = null; };
   const carry = (now) => {
     const dt = clamp(now - tick, 1, 50); tick = now;
     const tx = ptr.x + off.x, ty = ptr.y + off.y, mx = (tx - pos.x) * mix(0.3, dt), my = (ty - pos.y) * mix(0.3, dt);
