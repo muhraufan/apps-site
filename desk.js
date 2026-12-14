@@ -283,6 +283,7 @@
   // What a sticker on the card is, and where: x and y are its middle as a share of the card, s its size as a share of the card's width.
   const describe = (p, b) => {
     const c = mid(p), d = { x: +((c.x - b.left) / b.width).toFixed(3), y: +((c.y - b.top) / b.height).toFixed(3), r: Math.round(p._t), s: +(p._s / b.width).toFixed(3) };
+    if (p._ink && p._ink.length) d.on = p._ink;
     if (p.dataset.app) return { k: "app", id: p.dataset.app, ...d };
     if (p.dataset.mini) return { k: "mini", id: p.dataset.mini, ...d };
     if (p.dataset.label) return { k: "label", text: p.dataset.label, tape: p.dataset.tape, ...d };
@@ -372,7 +373,23 @@
     hk.animate([{ translate: from }, { translate: "0px 0px" }], { duration: 380, delay: wait, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "backwards" });
     setTimeout(() => { if (n === hkSeq) lie(); }, wait + 200);
   };
-  const wipeMarks = () => { marks = []; setInk(0); drawMarks(); hkSeq++; hk.getAnimations({ subtree: true }).forEach((a) => a.cancel()); hk.style.translate = ""; hkAt = "home"; lie(); };
+  // a print that lands on a sticker is left on the sticker too, measured against the sticker, so it stays with it
+  const inkPiece = (p) => {
+    p.querySelectorAll(".hk-on").forEach((el) => el.remove());
+    const d = describe(p, cardBox()), box = $(".tiltbox", p);
+    if (d && d.on && box) box.insertAdjacentHTML("beforeend", window.ART.inkOn(d));
+  };
+  const inkStickers = (c, m, w) => { // c: where the seal came down, m: the print, w: its width on screen
+    for (const p of onCard()) {
+      const pc = mid(p), dx = c.x - pc.x, dy = c.y - pc.y;
+      if (Math.hypot(dx, dy) > p._s * 0.71 + w / 2) continue;
+      const a = (-p._t * Math.PI) / 180, x = dx * Math.cos(a) - dy * Math.sin(a), y = dx * Math.sin(a) + dy * Math.cos(a);
+      (p._ink ||= []).push({ x: +(0.5 + x / p._s).toFixed(3), y: +(0.5 + y / p._s).toFixed(3), s: +(w / p._s).toFixed(3), r: Math.round(m.r - p._t), ink: m.ink, seed: m.seed });
+      if (p._ink.length > 6) p._ink.shift();
+      inkPiece(p);
+    }
+  };
+  const wipeMarks = () => { marks = []; setInk(0); drawMarks(); for (const p of P.pieces) if (p._ink) { p._ink = null; p.querySelectorAll(".hk-on").forEach((el) => el.remove()); } hkSeq++; hk.getAnimations({ subtree: true }).forEach((a) => a.cancel()); hk.style.translate = ""; hkAt = "home"; lie(); };
   const over = (el, r) => { const a = mid(hk), b = el.getBoundingClientRect(); return r ? Math.hypot(a.x - b.left - b.width / 2, a.y - b.top - b.height / 2) < b.width * r : a.x > b.left && a.x < b.right && a.y > b.top && a.y < b.bottom; };
   const hkTop = $(".hk-top", hk);
   // a press, from whatever size it is drawn at now. On the card it lifts off again afterwards, so the print is uncovered by a lift.
@@ -396,7 +413,7 @@
     if (marks.length >= MARKS) marks.shift();
     marks.push({ x: +((c.x - b.left) / b.width).toFixed(3), y: +((c.y - b.top) / b.height).toFixed(3), r: Math.round(rnd(-14, 14)), ink: +had.toFixed(2), seed: seed++ });
     setTimeout(() => {
-      drawMarks(!reduce()); sfx.stamp(); buzz(14);
+      drawMarks(!reduce()); inkStickers(c, marks[marks.length - 1], b.width * HK_S); sfx.stamp(); buzz(14);
       if (!reduce()) paper.animate([{ transform: "none" }, { transform: "translateY(1.5px) scale(.995)" }, { transform: "none" }], { duration: 200, easing: "ease-out" });
       setInk(had * 0.42); check();
       sayEl.textContent = had < 0.3 ? "Too faint. Press it on the pad a few more times." : ink < 0.3 ? "Nearly dry now. Ink it again for the next one." : "";

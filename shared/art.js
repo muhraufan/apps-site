@@ -81,9 +81,26 @@ const draw = (d) => {
     <image href="${src}" width="512" height="512" filter="url(#${id})"/></svg>`; }
   return `<span style="position:absolute;inset:0;padding:6.5%;border-radius:28%;background:#fffdf8;box-sizing:border-box"><span style="display:block;width:100%;height:100%;overflow:hidden;border-radius:23%;box-shadow:0 0 0 1px #17150f"><img src="${src}" alt="" style="display:block;width:100%;height:100%;object-fit:cover;transform:scale(${num(app.zoom, 1, 1.3, 1)})"></span></span>`;
 };
+// Hanko prints that landed on a sticker: drawn on it, trimmed to its own outline, so they stay with it.
+// d.on is a list of { x, y, s, r, ink, seed }, measured against the sticker's own box.
+const trim = (d) => {
+  const mask = (u) => `-webkit-mask:${u} center/100% 100% no-repeat;mask:${u} center/100% 100% no-repeat`;
+  const shape = (box, body) => mask(`url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${body}</svg>`).replace(/'/g, "%27")}')`);
+  if (d.k === "mini" && Object.hasOwn(STICKERS, d.id)) return shape("0 0 24 24", STICKERS[d.id].svg);
+  if (d.k === "word" && Object.hasOwn(WORDS, d.id)) return shape("0 0 100 100", `<path d="${WORDS[d.id].shape}"/>`);
+  if (d.k === "label") { const t = labelText(d.text); return t ? shape("0 0 100 100", `<path d="${labelSVG(t, Object.hasOwn(TAPES, d.tape) ? d.tape : "red").shape}"/>`) : ""; }
+  if (d.k !== "app") return "";
+  const app = [...APPS, ME].find((a) => a.id === d.id); if (!app) return "";
+  return app.shape === "free" ? mask(`url('${new URL(app.icon, here || location.href).href.replace(/'/g, "%27")}')`) : "border-radius:28%;overflow:hidden";
+};
+const inkOn = (d) => {
+  const list = (Array.isArray(d.on) ? d.on : []).filter((m) => m && typeof m === "object").slice(-6), cut = list.length ? trim(d) : "";
+  if (!cut) return "";
+  return `<span class="hk-on" style="position:absolute;inset:0;pointer-events:none;${cut}">${list.map((m) => `<span style="position:absolute;left:${(num(m.x, -1, 2, 0.5) * 100).toFixed(1)}%;top:${(num(m.y, -1, 2, 0.5) * 100).toFixed(1)}%;width:${(num(m.s, 0.1, 8, 1) * 100).toFixed(1)}%;aspect-ratio:1;translate:-50% -50%;rotate:${num(m.r, -360, 360, 0).toFixed(0)}deg">${hankoSVG(m.ink, m.seed)}</span>`).join("")}</span>`;
+};
 const onCard = (list) => (Array.isArray(list) ? list : []).slice(0, 30).map((d) => {
-  const art = d && typeof d === "object" ? draw(d) : ""; if (!art) return "";
+  let art = d && typeof d === "object" ? draw(d) : ""; if (!art) return ""; if (d.k !== "hanko") art += inkOn(d);
   return `<span style="position:absolute;left:${(num(d.x, 0, 1, 0.5) * 100).toFixed(1)}%;top:${(num(d.y, 0, 1, 0.5) * 100).toFixed(1)}%;width:${(num(d.s, 0.04, 0.6, 0.2) * 100).toFixed(1)}%;aspect-ratio:1;translate:-50% -50%;rotate:${num(d.r, -180, 180, 0).toFixed(0)}deg${d.k === "hanko" ? "" : ";filter:drop-shadow(0 1px 1.5px rgba(23,21,15,.32))"}">${art}</span>`;
 }).join("");
-return { WORDS, TAPES, LABEL_MAX, labelText, labelSVG, hankoSVG, onCard };
+return { WORDS, TAPES, LABEL_MAX, labelText, labelSVG, hankoSVG, inkOn, onCard };
 })();
