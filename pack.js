@@ -108,8 +108,42 @@ const makeMini = (name) => {
   return parts(el);
 };
 
+// Three stickers that are only words: a badge, a key tag and a wobbly one. Drawn in a 100 square; shape is the cut line.
+const WORDS = (() => {
+  const INK = "#17150f", type = `font-family="'Plus Jakarta Sans',system-ui,sans-serif" font-weight="800" text-anchor="middle"`;
+  const cut = (d, fill) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+  const round = "M6 50a44 44 0 1 0 88 0a44 44 0 1 0 -88 0z";
+  const tag = "M27 26H88a7 7 0 0 1 7 7V67a7 7 0 0 1 -7 7H27L6.5 54a5 5 0 0 1 0 -8z";
+  const wobble = "M" + Array.from({ length: 90 }, (_, i) => { const a = (i / 90) * Math.PI * 2, r = 42.5 + 2.8 * Math.cos(a * 9); return `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; }).join("L") + "z";
+  const heart = STICKERS.heart.svg.split("/>").slice(1, 3).join("/>") + "/>"; // Day to Day's heart, without its own white edge
+  const silly = [["S", 28.5, 77, -10, "#FFD166"], ["I", 40, 75, 9, "#fff"], ["L", 49.5, 78, -6, "#7CF5B0"], ["L", 60.5, 75.5, 8, "#FFD166"], ["Y", 72.5, 78, -9, "#fff"]];
+  return {
+    love: { label: "For the love of the game", shape: round, svg: `${cut(round, "#FFD166")}
+      <circle cx="50" cy="50" r="39.5" fill="none" stroke="${INK}" stroke-opacity=".3" stroke-width=".9" stroke-dasharray="1.4 2.6" stroke-linecap="round"/>
+      <g ${type} fill="${INK}"><text x="50" y="32.5" font-size="7.6" letter-spacing="1.3">FOR THE</text><text x="50" y="68.5" font-size="7.6" letter-spacing="1.1">OF THE GAME</text>
+        <text x="51.4" y="57.6" font-size="25">LOVE</text><text x="50" y="56" font-size="25" fill="#FF4B2B" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke">LOVE</text></g>
+      <g transform="translate(44.6 71.2) scale(.45)">${heart}</g>` },
+    key: { label: "Delightful is the key", shape: tag, svg: `${cut(tag, "#2F6BFF")}
+      <path d="M30 30.5H87a3.5 3.5 0 0 1 3.5 3.5V66a3.5 3.5 0 0 1 -3.5 3.5H30" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-dasharray="2.2 2.4" stroke-linecap="round"/>
+      <circle cx="19" cy="50" r="5" fill="#fffdf8" stroke="${INK}" stroke-width="1.6"/><circle cx="19" cy="50" r="2.1" fill="${INK}"/>
+      <g ${type}><text x="60.6" y="52" font-size="12.6" fill="${INK}" fill-opacity=".45">Delightful</text><text x="60" y="51" font-size="12.6" fill="#fff">Delightful</text>
+        <text x="60" y="62.5" font-size="6.6" letter-spacing="1.7" fill="#FFD166">IS THE KEY</text></g>` },
+    silly: { label: "We’re allowed to be silly", shape: wobble, svg: `${cut(wobble, "#FF7AD9")}
+      <g ${type} fill="${INK}"><text x="50" y="30" font-size="9.4" letter-spacing=".8">WE’RE</text><text x="50" y="43" font-size="12.2" letter-spacing=".6">ALLOWED</text><text x="50" y="54" font-size="9.4" letter-spacing=".8">TO BE</text>
+        ${silly.map(([c, x, y, r, f]) => `<text transform="translate(${x} ${y}) rotate(${r})" font-size="21" fill="${f}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">${c}</text>`).join("")}</g>` },
+  };
+})();
+const makeWord = (name) => {
+  const w = WORDS[name], el = document.createElement("span");
+  el.className = "mini word"; el.dataset.word = name;
+  el.innerHTML = `<span class="tiltbox"><svg viewBox="0 0 100 100" role="img" aria-label="${w.label}">${w.svg}</svg></span><span class="backwrap"><span class="back"><svg class="bk" viewBox="0 0 100 100" aria-hidden="true"><path d="${w.shape}" fill="${BACK}" stroke="${BACK}" stroke-width="9" stroke-linejoin="round"/></svg></span></span>`;
+  el._round = 0.5;
+  return parts(el);
+};
+
 // In the bag: [across, down] as fractions of the pack, size as a fraction of its width, tilt. Later ones lie on lid.
 const PACKED = {
+  "w:love": [0.5, 0.6, 0.25, -6], "w:key": [0.8, 0.76, 0.27, 14], "w:silly": [0.16, 0.79, 0.24, -12],
   "m:moon": [0.5, 0.93, 0.13, -14], "m:plane": [0.2, 0.5, 0.13, -8], risokit: [0.17, 0.67, 0.23, 15], transit: [0.84, 0.65, 0.23, -13],
   clacky: [0.25, 0.84, 0.28, 11], robodust: [0.76, 0.83, 0.28, -9], mine: [0.5, 0.88, 0.25, 5], arsip: [0.7, 0.5, 0.25, -11],
   "m:cup": [0.9, 0.9, 0.13, 10], horizon: [0.37, 0.52, 0.3, 8], "m:heart": [0.1, 0.92, 0.12, -10],
@@ -120,18 +154,20 @@ const REST_WIDE = {
   daytoday: [35, 46, -7, 1.15], horizon: [51, 31, 6, 1], clacky: [66, 44, -4, 1], twp: [83, 33, 7, 1.3],
   risokit: [15, 62, -11, 0.9], transit: [29, 78, 9, 1], mine: [46, 68, -8, 1], arsip: [62, 77, 4, 1], robodust: [78, 67, -5, 1.05],
   me: [19, 30, 5, 1.25],
+  "w:love": [60, 13, -7, 1.05], "w:key": [90, 75, 9, 1.2], "w:silly": [7.5, 76, 8, 1.05],
   "m:sparkle": [44, 18, 12, 1], "m:cup": [57, 56, -8, 1.1], "m:heart": [70, 22, 10, 1], "m:moon": [14, 82, -14, 1], "m:plane": [91, 55, -6, 1.1], "m:camera": [7, 44, 9, 1],
 };
 const REST_NARROW = {
   daytoday: [22, 35, -7, 1.08], horizon: [52, 32, 6, 1], twp: [80, 37, 7, 1.2],
   clacky: [20, 53, -4, 1], mine: [50, 51, -8, 1], robodust: [80, 56, 5, 1],
   risokit: [22, 72, -11, 0.95], transit: [50, 70, 9, 1], arsip: [78, 74, -4, 1], me: [50, 88, 5, 1.05],
+  "w:love": [20, 23.5, -7, 0.85], "w:key": [22, 62, -9, 0.9], "w:silly": [79, 65, 8, 0.8],
   "m:sparkle": [37, 42, 12, 1], "m:cup": [66, 45, -8, 1], "m:heart": [35, 61, 10, 1], "m:moon": [64, 62, -14, 1], "m:plane": [24, 87, -6, 1], "m:camera": [77, 89, 9, 1],
 };
 
 const byId = Object.fromEntries([...APPS, ME].map((a) => [a.id, a]));
 const pieces = Object.keys(PACKED).map((key) => {
-  const el = key.startsWith("m:") ? makeMini(key.slice(2)) : makeApp(byId[key]);
+  const el = key.startsWith("m:") ? makeMini(key.slice(2)) : key.startsWith("w:") ? makeWord(key.slice(2)) : makeApp(byId[key]);
   el._key = key;
   rig.insertBefore(el, $(".pk-front"));
   return el;
@@ -212,7 +248,7 @@ const layout = () => {
       placeFocus(el);
     } else {
       const [x, y, t, m] = table[el._key];
-      const s = base * m * (mini ? 0.42 : 1);
+      const s = base * m * (mini ? 0.42 : el._key.startsWith("w:") ? 0.98 : 1);
       if (!el._placed || lastNarrow !== narrow) { put(el, (x / 100) * W, (y / 100) * H, s, t); el._placed = true; }
       else { el.style.setProperty("--s", s + "px"); el._s = s; }
     }
