@@ -68,6 +68,17 @@ window.sfx = (() => {
       blip({ f0: f * 1.02, f1: f, dur: 0.16, vol: 0.05 * v });
       blip({ f0: f * 2, f1: f * 2, dur: 0.07, vol: 0.012 * v, type: "triangle" });
     },
+    // The label maker: its wheel passing a letter, the handle pressing a letter into the tape, and the blade.
+    detent() { grain({ f: r(2600, 3300), q: 7, vol: 0.07, dur: 0.014 }); },
+    emboss() { blip({ f0: 210, f1: 95, dur: 0.07, vol: 0.2 }); grain({ type: "lowpass", f: 1400, q: 0.6, vol: 0.16, dur: 0.035 }); grain({ f: 3200, q: 3, vol: 0.06, dur: 0.02, at: 0.05 }); },
+    snip() { grain({ type: "highpass", f: 4200, q: 1, vol: 0.14, dur: 0.02 }); grain({ f: 1900, q: 3, vol: 0.14, dur: 0.035, at: 0.035 }); },
+    // The postmark coming down on a postcard, and the card going into the slot.
+    stamp() { blip({ f0: 170, f1: 70, dur: 0.12, vol: 0.26 }); grain({ type: "lowpass", f: 700, q: 0.5, vol: 0.2, dur: 0.06 }); },
+    lamp(on) { grain({ f: on ? 1700 : 1250, q: 6, vol: 0.2, dur: 0.018 }); blip({ f0: on ? 230 : 180, f1: 120, dur: 0.05, vol: 0.1, at: 0.012 }); },
+    ink() { grain({ type: "lowpass", f: 520, q: 0.7, vol: 0.16, dur: 0.07 }); grain({ f: 1500, q: 2, vol: 0.04, dur: 0.03, at: 0.02 }); },
+    post() { grain({ type: "bandpass", f: 900, q: 0.8, vol: 0.09, dur: 0.16 }); blip({ f0: 260, f1: 120, dur: 0.09, vol: 0.12, at: 0.18 }); },
+    // A pencil on paper, one grain as it moves.
+    scratch() { grain({ type: "bandpass", f: r(2400, 3600), q: 1.2, vol: 0.022, dur: 0.02 }); },
     // Picked up to look at.
     lift() { blip({ f0: 240, f1: 540, dur: 0.13, vol: 0.1 }); this.crackle(0.5, 0.02); },
   };

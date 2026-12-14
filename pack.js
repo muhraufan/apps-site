@@ -109,37 +109,23 @@ const makeMini = (name) => {
   return parts(el);
 };
 
-// Three stickers that are only words: a badge, a key tag and a wobbly one. Drawn in a 100 square; shape is the cut line.
-const WORDS = (() => {
-  const INK = "#17150f", type = `font-family="'Plus Jakarta Sans',system-ui,sans-serif" font-weight="800" text-anchor="middle"`;
-  const cut = (d, fill) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
-  const round = "M6 50a44 44 0 1 0 88 0a44 44 0 1 0 -88 0z";
-  const tag = "M27 26H88a7 7 0 0 1 7 7V67a7 7 0 0 1 -7 7H27L6.5 54a5 5 0 0 1 0 -8z";
-  const wobble = "M" + Array.from({ length: 90 }, (_, i) => { const a = (i / 90) * Math.PI * 2, r = 42.5 + 2.8 * Math.cos(a * 9); return `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; }).join("L") + "z";
-  const heart = STICKERS.heart.svg.split("/>").slice(1, 3).join("/>") + "/>"; // Day to Day's heart, without its own white edge
-  const silly = [["S", 28.5, 77, -10, "#FFD166"], ["I", 40, 75, 9, "#fff"], ["L", 49.5, 78, -6, "#7CF5B0"], ["L", 60.5, 75.5, 8, "#FFD166"], ["Y", 72.5, 78, -9, "#fff"]];
-  return {
-    love: { label: "For the love of the game", shape: round, svg: `${cut(round, "#FFD166")}
-      <circle cx="50" cy="50" r="39.5" fill="none" stroke="${INK}" stroke-opacity=".3" stroke-width=".9" stroke-dasharray="1.4 2.6" stroke-linecap="round"/>
-      <g ${type} fill="${INK}"><text x="50" y="32.5" font-size="7.6" letter-spacing="1.3">FOR THE</text><text x="50" y="68.5" font-size="7.6" letter-spacing="1.1">OF THE GAME</text>
-        <text x="51.4" y="57.6" font-size="25">LOVE</text><text x="50" y="56" font-size="25" fill="#FF4B2B" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke">LOVE</text></g>
-      <g transform="translate(44.6 71.2) scale(.45)">${heart}</g>` },
-    key: { label: "Delightful is the key", shape: tag, svg: `${cut(tag, "#2F6BFF")}
-      <path d="M30 30.5H87a3.5 3.5 0 0 1 3.5 3.5V66a3.5 3.5 0 0 1 -3.5 3.5H30" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-dasharray="2.2 2.4" stroke-linecap="round"/>
-      <circle cx="19" cy="50" r="5" fill="#fffdf8" stroke="${INK}" stroke-width="1.6"/><circle cx="19" cy="50" r="2.1" fill="${INK}"/>
-      <g ${type}><text x="60.6" y="52" font-size="12.6" fill="${INK}" fill-opacity=".45">Delightful</text><text x="60" y="51" font-size="12.6" fill="#fff">Delightful</text>
-        <text x="60" y="62.5" font-size="6.6" letter-spacing="1.7" fill="#FFD166">IS THE KEY</text></g>` },
-    silly: { label: "We’re allowed to be silly", shape: wobble, svg: `${cut(wobble, "#FF7AD9")}
-      <g ${type} fill="${INK}"><text x="50" y="30" font-size="9.4" letter-spacing=".8">WE’RE</text><text x="50" y="43" font-size="12.2" letter-spacing=".6">ALLOWED</text><text x="50" y="54" font-size="9.4" letter-spacing=".8">TO BE</text>
-        ${silly.map(([c, x, y, r, f]) => `<text transform="translate(${x} ${y}) rotate(${r})" font-size="21" fill="${f}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">${c}</text>`).join("")}</g>` },
-  };
-})();
+const { WORDS, TAPES, LABEL_MAX, labelText, labelSVG } = window.ART; // drawn in shared/art.js, which muhraufan.com uses too
 const makeWord = (name) => {
   const w = WORDS[name], el = document.createElement("span");
   el.className = "mini word"; el.dataset.word = name;
   el.innerHTML = `<span class="tiltbox"><svg viewBox="0 0 100 100" role="img" aria-label="${w.label}">${w.svg}</svg></span><span class="backwrap"><span class="back"><svg class="bk" viewBox="0 0 100 100" aria-hidden="true"><path d="${w.shape}" fill="${BACK}" stroke="${BACK}" stroke-width="9" stroke-linejoin="round"/></svg></span></span>`;
   el._round = 0.5;
+  if (name === "key") { el._hx = 0.47; el._hy = 0.29; }
   if (name === "key") el._reach = (n) => Math.abs(n.x) * 0.48 + Math.abs(n.y) * 0.285; // the tag is wide and low: its edge is nearer above and below
+  return parts(el);
+};
+
+const makeLabel = (text, tape) => {
+  const L = labelSVG(text, tape), el = document.createElement("span");
+  el.className = "mini word label"; el.dataset.label = text; el.dataset.tape = tape;
+  el.innerHTML = `<span class="tiltbox"><svg viewBox="0 0 100 100" role="img" aria-label="Label: ${text}">${L.svg}</svg></span><span class="backwrap"><span class="back"><svg class="bk" viewBox="0 0 100 100" aria-hidden="true"><path d="${L.shape}" fill="${BACK}"/></svg></span></span>`;
+  el._round = 0.5; el._hx = L.w / 200; el._hy = 0.085; el._k = 1.6; el._peek = 0.045;
+  el._reach = (n) => Math.abs(n.x) * el._hx + Math.abs(n.y) * el._hy;
   return parts(el);
 };
 
@@ -167,6 +153,7 @@ const REST_NARROW = {
   "m:sparkle": [37, 42, 12, 1], "m:cup": [66, 45, -8, 1], "m:heart": [35, 61, 10, 1], "m:moon": [64, 62, -14, 1], "m:plane": [24, 87, -6, 1], "m:camera": [77, 89, 9, 1],
 };
 
+const sizeOf = (el) => el._k || (el._key.startsWith("m:") ? 0.42 : el._key.startsWith("w:") ? 0.98 : 1); // its size on the mat, against an app sticker's
 const byId = Object.fromEntries([...APPS, ME].map((a) => [a.id, a]));
 const pieces = Object.keys(PACKED).map((key) => {
   const el = key.startsWith("m:") ? makeMini(key.slice(2)) : key.startsWith("w:") ? makeWord(key.slice(2)) : makeApp(byId[key]);
@@ -240,6 +227,7 @@ const layout = () => {
   const rad = (ROT * Math.PI) / 180, cos = Math.cos(rad), sin = Math.sin(rad);
   const base = narrow ? clamp(W * 0.215, 70, 104) : clamp(Math.min(W * 0.1, H * 0.17), 84, 146);
   const table = narrow ? REST_NARROW : REST_WIDE;
+  G.base = base;
   for (const el of pieces) {
     const mini = el._key.startsWith("m:");
     if (state === "packed") {
@@ -250,7 +238,7 @@ const layout = () => {
       placeFocus(el);
     } else {
       const [x, y, t, m] = table[el._key];
-      const s = base * m * (mini ? 0.42 : el._key.startsWith("w:") ? 0.98 : 1);
+      const s = base * m * sizeOf(el);
       if (!el._placed || lastNarrow !== narrow) { put(el, (x / 100) * W, (y / 100) * H, s, t); el._placed = true; }
       else { el.style.setProperty("--s", s + "px"); el._s = s; }
     }
@@ -631,9 +619,10 @@ addEventListener("pointermove", (e) => { if (focused && (e.pointerType === "mous
 const zOf = (el) => +el.style.zIndex || 0;
 // Two stickers overlap if their squares do by more than a graze (a few pixels, or only the rounded corners).
 const overlap = (a, b) => {
-  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), half = (a._s + b._s) * 0.47;
-  const ox = half - Math.abs(ra.left + ra.width / 2 - rb.left - rb.width / 2), oy = half - Math.abs(ra.top + ra.height / 2 - rb.top - rb.height / 2);
-  return ox > 3 && oy > 3 && ox + oy > Math.min(a._s, b._s) * 0.14;
+  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); // a wide, low one (a tag, a label) is as wide and as low as it is drawn
+  const ax = a._s * (a._hx || 0.47), ay = a._s * (a._hy || 0.47), bx = b._s * (b._hx || 0.47), by = b._s * (b._hy || 0.47);
+  const ox = ax + bx - Math.abs(ra.left + ra.width / 2 - rb.left - rb.width / 2), oy = ay + by - Math.abs(ra.top + ra.height / 2 - rb.top - rb.height / 2);
+  return ox > 3 && oy > 3 && ox + oy > Math.min(ax, ay, bx, by) * 0.3;
 };
 // What rides on a sticker: everything lying on top of it, however little of it, and everything lying on those. It is read off the mat
 // as it is (what overlaps, and which is higher), so it holds however the pile came about: put down, thrown, or slid under.
@@ -827,13 +816,13 @@ const peek = (el) => {
     const r = el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), a = (-el._t * Math.PI) / 180;
     if (d > el._s * 0.1) to = { x: (-dx * Math.cos(a) + dy * Math.sin(a)) / d, y: (-dx * Math.sin(a) - dy * Math.cos(a)) / d }; // from the pointer toward the middle
     else if (!to) to = { x: -0.707, y: -0.707 };
-    target = el._s * (el._round ? 0.14 : 0.1); // a peek: a tenth of it, no more
+    target = el._s * (el._peek || (el._round ? 0.14 : 0.1)); // a peek: a tenth of it, no more
     if (!raf) raf = requestAnimationFrame(step);
   });
   el.addEventListener("pointerleave", () => { target = 0; if (!raf && adv) raf = requestAnimationFrame(step); });
   el._unpeek = () => { cancelAnimationFrame(raf); raf = 0; adv = target = 0; n = null; tick = 0; };
 };
-for (const el of pieces) {
+const wire = (el) => {
   peek(el);
   el.addEventListener("pointerdown", (e) => {
     if (state !== "open" || busy || el._air || e.button > 0) return;
@@ -848,7 +837,18 @@ for (const el of pieces) {
   const end = () => { if (el._touch) { el._touch = false; if (el === focused) still(el); } };
   el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
   el.addEventListener("click", (e) => { if (e.detail === 0 && el.dataset.app) focus(el, true); }); // keyboard
-}
+};
+pieces.forEach(wire);
+// A sticker made after the pack was opened (a label): it joins the rest, on the mat at x, y and in the bag when they are put back.
+const addPiece = (el, key, x, y, t) => {
+  el._key = key; el._q = { x: 0, y: 0, vx: 0, vy: 0, m: rnd(0.7, 1.35) };
+  PACKED[key] = [rnd(0.3, 0.7), rnd(0.62, 0.86), 0.44, rnd(-24, 24)];
+  REST_WIDE[key] = REST_NARROW[key] = [(x / G.W) * 100, (y / G.H) * 100, t, 1];
+  rig.insertBefore(el, $(".pk-front")); pieces.push(el); wire(el);
+  if (state === "open") { put(el, x, y, G.base * sizeOf(el), t); el._placed = true; el.style.zIndex = ++topZ + 20; }
+  else layout();
+  return el;
+};
 
 /* ── the edges of the page ── */
 // The empty bag is a button once the pack is open.
@@ -912,4 +912,9 @@ if (want === "open" && FROM_HOME && !reduce) {
   if (byId[want]) { const it = pieces.find((p) => p.dataset.app === want), go = () => (busy || auto || it._air || state !== "open" ? setTimeout(go, 120) : focus(it)); setTimeout(go, 400); }
 }
 // For checking the motion by hand: __pack.open(), __pack.pull(0.3), __pack.focus("horizon"), __pack.repack().
-window.__pack = { open: tearByItself, pull: (f, up = 0) => { startTear(); return drawPull(f * (G.pw - tabAt().x), -up * G.pw); }, focus: (id) => focus(pieces.find((p) => p.dataset.app === id)), unfocus, repack };
+window.__pack = { open: tearByItself, pull: (f, up = 0) => { startTear(); return drawPull(f * (G.pw - tabAt().x), -up * G.pw); }, focus: (id) => focus(pieces.find((p) => p.dataset.app === id)), unfocus, repack,
+  // for the things on the desk (desk.js)
+  get state() { return state; }, get busy() { return busy || spilling; }, get G() { return G; }, get focused() { return focused; }, pieces, TAPES, LABEL_MAX, labelText, labelSVG,
+  addLabel: (text, tape, x, y, t = rnd(-7, 7)) => addPiece(makeLabel(text, tape), "l:" + Date.now().toString(36) + Math.floor(rnd(0, 999)), x, y, t),
+  rest: (el) => { const [x, y, t, m] = (narrow ? REST_NARROW : REST_WIDE)[el._key]; return { x: (x / 100) * G.W, y: (y / 100) * G.H, t, s: G.base * m * sizeOf(el) }; }, put,
+  land, fly, snap, raise, ridersOf, overlap, zOf, tween, nextZ: () => ++topZ + 20 };
