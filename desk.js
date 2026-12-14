@@ -294,6 +294,26 @@
   // plus the stickers. ?dry keeps the card on this device, for trying things out.
   const BOOK = "https://dbvaqcorhfqvyyvqyoql.supabase.co/rest/v1/guestbook_entries", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRidmFxY29yaGZxdnl5dnF5b3FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4NTE4MjEsImV4cCI6MjA5MTQyNzgyMX0.mDAK8f41sJVrnRx-h6Tqbw1RRUrEbWUIdlLThb_pSEk";
   const DRY = new URLSearchParams(location.search).has("dry") || ["localhost", "127.0.0.1"].includes(location.hostname) && !new URLSearchParams(location.search).has("live");
+  // The shelf: every card that has been sent sits on muhraufan.com. A paper tag hanging by the stack leads there, and says how many.
+  const SHELF = "https://muhraufan.com/cards.html";
+  const tag = document.createElement("a"); tag.id = "shelf-tag"; tag.href = SHELF; tag.target = "_blank"; tag.rel = "noopener";
+  tag.setAttribute("aria-label", "See the postcards people have sent, on muhraufan.com");
+  tag.innerHTML = `<svg viewBox="0 0 84 108" aria-hidden="true"><path d="M22 1.5H62L82.5 22V100a6.5 6.5 0 0 1-6.5 6.5H8A6.5 6.5 0 0 1 1.5 100V22Z" fill="#f1dfb6" stroke="#17150f" stroke-width="1.5" stroke-linejoin="round"/><circle cx="42" cy="17" r="8.5" fill="#d9573f" stroke="#17150f" stroke-width="1.25"/><circle cx="42" cy="17" r="3.6" fill="#17150f"/></svg>
+    <span class="st-k">Postcard shelf</span><b class="st-n"></b><span class="st-go"><i>See the cards</i> ${icon("arrow-up-right")}</span>`;
+  stage.append(tag);
+  let shelfN = 0;
+  // one damped swing on its string, then back to rest: on hover, and when a card has just gone to the shelf
+  const swing = (a, force) => {
+    if (reduce() || !tag.classList.contains("ready") || (!force && tag._sw && tag._sw.playState === "running")) return;
+    if (tag._sw) tag._sw.cancel();
+    tag._sw = tag.animate([{ rotate: "5deg" }, { rotate: `${5 - a}deg`, offset: 0.22 }, { rotate: `${5 + a * 0.55}deg`, offset: 0.5 }, { rotate: `${5 - a * 0.25}deg`, offset: 0.75 }, { rotate: "5deg" }], { duration: 900, easing: "ease-in-out" });
+  };
+  tag.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && stage.classList.contains("opened")) swing(8); });
+  setTimeout(() => tag.classList.add("ready"), 800); // it waits for its number, but not for long
+  const setCount = (n) => { shelfN = n; $(".st-n", tag).textContent = n; $(".st-go i", tag).textContent = n === 1 ? "card sent" : "cards sent"; tag.classList.add("counted"); };
+  fetch(BOOK + "?select=id", { method: "HEAD", headers: { apikey: KEY, Authorization: "Bearer " + KEY, Prefer: "count=exact", Range: "0-0" } })
+    .then((r) => { const n = parseInt((r.headers.get("content-range") || "").split("/")[1], 10); if (n > 0) setCount(n); tag.classList.add("ready"); }).catch(() => tag.classList.add("ready"));
+
   const send = (entry) => {
     if (DRY) return new Promise((res) => setTimeout(() => { window.__desk.last = entry; res({ id: "dry-" + Date.now(), ...entry }); }, 450));
     const row = { name: entry.name, message: entry.message || null, signature_data: entry.drawData, card_color: entry.cardColor, pattern: null, stickers: entry.stickers.length ? entry.stickers : null, created_at: new Date().toISOString() };
@@ -327,7 +347,11 @@
             const land = () => { p._air = false; P.land(p, 1 + i * 0.06, 0.7); };
             if (reduce()) land(); else P.fly(p, { ...from, s: p._s * 0.5, t: 0 }, { duration: 560, delay: 500 + i * 70, hop: 46, spin: rnd(-40, 40) }).finished.then(land, land);
           });
-          posted.textContent = "Posted. Thank you!"; posted.classList.add("on"); setTimeout(() => posted.classList.remove("on"), 3200);
+          const mine = saved && Number.isInteger(saved.id) ? "#note-" + saved.id : "";
+          posted.innerHTML = `Posted. Thank you! <a href="${SHELF}${mine}" target="_blank" rel="noopener">See it on the shelf ${icon("arrow-up-right")}</a>`;
+          posted.classList.add("on"); clearTimeout(posted._t); posted._t = setTimeout(() => posted.classList.remove("on"), 7000);
+          if (shelfN) setCount(shelfN + (DRY ? 0 : 1));
+          swing(7, true);
         }, () => { sending = false; check(); });
       }, reduce() ? 200 : 260);
     }).catch(() => { sending = false; check(); sayEl.textContent = "It didn’t send. Try again?"; });

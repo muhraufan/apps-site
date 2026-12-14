@@ -221,6 +221,34 @@
 /* a line on the mat after the card has gone */
 #posted { position: absolute; left: 50%; top: 42%; translate: -50% 8px; z-index: 4000; margin: 0; padding: 10px 16px; border-radius: 99px; font-size: 14px; font-weight: 800; color: #17150f; background: #fffdf8; box-shadow: 0 0 0 1.25px #17150f, 0 3px 0 0 #17150f; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, translate 0.3s cubic-bezier(0.23, 1, 0.32, 1); white-space: nowrap; }
 #posted.on { opacity: 1; translate: -50% 0; }
+#posted.on { pointer-events: auto; }
+#posted a { margin-left: 6px; color: inherit; text-underline-offset: 3px; white-space: nowrap; }
+#posted a svg { width: 13px; height: 13px; vertical-align: -1px; }
+/* ── the tag that leads to the shelf of cards on muhraufan.com: it hangs on a string from the top edge, by the stack ── */
+#shelf-tag { position: absolute; z-index: 3; left: calc(79% - 196px); top: 58px; width: 84px; height: 108px; color: #17150f; text-decoration: none; text-align: center; transform-origin: 50% -58px; rotate: 5deg; translate: 0 -200px;
+  transition: translate 0.2s ease-out; filter: drop-shadow(4px 7px 5px rgba(0, 0, 0, 0.3)); -webkit-tap-highlight-color: transparent; }
+/* it comes down once it knows its number, and swings on its string as it stops: a string does not stretch, so nothing bounces */
+.opened #shelf-tag.ready { translate: 0 0; animation: st-in 1.3s 0.25s backwards; }
+@keyframes st-in {
+  0% { translate: 0 -200px; rotate: 5deg; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  38% { translate: 0 0; rotate: -1deg; animation-timing-function: ease-in-out; }
+  58% { rotate: 8.5deg; animation-timing-function: ease-in-out; }
+  78% { rotate: 3.4deg; animation-timing-function: ease-in-out; }
+  100% { translate: 0 0; rotate: 5deg; }
+}
+#shelf-tag::before { /* its string */ content: ""; position: absolute; left: 50%; bottom: calc(100% - 17px); width: 1.5px; height: 80px; margin-left: -0.75px; background: #f3ebdd; box-shadow: 0 0 0 0.5px rgba(23, 21, 15, 0.5); z-index: -1; }
+#shelf-tag > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#shelf-tag > span, #shelf-tag > b { position: relative; display: block; }
+.st-k { margin-top: 33px; font-size: 8px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1.15; padding: 0 12px; }
+.st-n { height: 0; overflow: hidden; font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+#shelf-tag.counted .st-n { height: auto; margin-top: 5px; }
+.st-go { margin-top: 9px; font-size: 10px; font-weight: 700; line-height: 1.2; padding: 0 8px; }
+#shelf-tag.counted .st-go { margin-top: 2px; }
+.st-go svg { width: 11px; height: 11px; vertical-align: -1.5px; }
+#shelf-tag:focus-visible { outline: 3px solid var(--fg); outline-offset: 4px; }
+.opened #shelf-tag.ready:active { translate: 0 3px; transition-duration: 0.1s; }
+.shot #shelf-tag { display: none !important; }
+
 
 /* ── the desk lamp: a shade seen from above, on an arm from the edge; lit, the room goes dark around its pool ── */
 #lamp-dark {
@@ -265,6 +293,7 @@
   .hk-side i { left: auto; right: 9%; bottom: auto; top: 50%; width: auto; height: 7%; margin: -1.2% 0 0 0; }
   .hk-kit em { display: none; }
   #pc-peek { left: 76%; width: 140px; height: 66px; margin-left: -70px; }
+  #shelf-tag { left: auto; right: 12px; top: 150px; transform-origin: 50% -150px; scale: 0.86; } #shelf-tag::before { height: 190px; }
   .pc-stack { left: 10px; right: 10px; bottom: 10px; }
   .card-actions button { height: 40px; }
 }
@@ -273,6 +302,7 @@
   .lp-head svg, .lp-bulb { transition: none; } .lamp-on #lamp-dark { animation: none; }
   #bench .lm, #bench.on .lm { translate: 0 0; scale: 1; rotate: 0deg; }
   .desk-peek, #bench .lm, .lm-disc, .lm-handle, .lm-cut, #posted, .card-actions button { transition: opacity 0.2s ease; }
+  #shelf-tag, .opened #shelf-tag.ready { transition: none; animation: none; }
   .lm-strip span, .lm-hub.hit b, .lm.nope, #card.posted .c-pm { animation: none; }
   #bench .lm { translate: none; scale: 1; }
 }
