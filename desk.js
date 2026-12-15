@@ -351,7 +351,7 @@
     if (sending || postBtn.disabled) return;
     document.activeElement?.blur?.();
     const b = cardBox(), stuck = onCard().sort((p, q) => z(p) - z(q)), now = new Date();
-    const entry = { name: from.value.trim(), message: msg.value.trim(), drawData: sigPNG(), cardColor: PAPER, stickers: [...marks.map((m) => ({ k: "hanko", x: m.x, y: m.y, r: m.r, s: HK_S, ink: m.ink, seed: m.seed })), ...stuck.slice(-12).map((p) => describe(p, b)).filter(Boolean)] };
+    const entry = { name: from.value.trim(), message: msg.value.trim(), drawData: sigPNG(), cardColor: PAPER, stickers: [...marks.map((m) => ({ k: "hanko", x: m.x, y: m.y, r: m.r, s: HK_S, ink: m.ink, seed: m.seed, ...(m.cut ? { cut: m.cut } : {}) })), ...stuck.slice(-12).map((p) => describe(p, b)).filter(Boolean)] };
     sending = true; check(); sayEl.textContent = "";
     send(entry).then((saved) => {
       if (!saved) throw new Error("not saved");
@@ -411,7 +411,7 @@
   let ink = 0, seed = 1 + Math.floor(Math.random() * 900), hkAt = "home", hkUsed = false; // hkAt: lying on the tray, or standing on the pad
   const drawMarks = (fresh) => { // fresh: the newest print is still wet, and dries once the seal has lifted
     paper.querySelectorAll(".hk-mark").forEach((el) => el.remove());
-    marks.forEach((m, i) => paper.insertAdjacentHTML("beforeend", `<span class="hk-mark" aria-hidden="true" style="left:${(m.x * 100).toFixed(1)}%;top:${(m.y * 100).toFixed(1)}%;rotate:${m.r}deg">${window.ART.hankoSVG(m.ink, m.seed)}${fresh && i === marks.length - 1 ? `<i class="hk-fresh" style="opacity:${(0.45 * m.ink).toFixed(2)}">${window.ART.hankoSVG(1, m.seed, true)}</i>` : ""}</span>`));
+    marks.forEach((m, i) => paper.insertAdjacentHTML("beforeend", `<span class="hk-mark" aria-hidden="true" style="left:${(m.x * 100).toFixed(1)}%;top:${(m.y * 100).toFixed(1)}%;rotate:${m.r}deg">${window.ART.hankoSVG(m.ink, m.seed, false, m.cut)}${fresh && i === marks.length - 1 ? `<i class="hk-fresh" style="opacity:${(0.45 * m.ink).toFixed(2)}">${window.ART.hankoSVG(1, m.seed, true, m.cut)}</i>` : ""}</span>`));
   };
   const setInk = (v) => { ink = clamp(v, 0, 1); hk.style.setProperty("--ink", ink.toFixed(2)); };
   let hkSeq = 0; // each new gesture outdates the timers of the one before
@@ -436,6 +436,9 @@
       (p._ink ||= []).push({ x: +(0.5 + x / p._s).toFixed(3), y: +(0.5 + y / p._s).toFixed(3), s: +(w / p._s).toFixed(3), r: Math.round(m.r - p._t), ink: m.ink, seed: m.seed });
       if (p._ink.length > 6) p._ink.shift();
       inkPiece(p);
+      // and the paper under it got none: the sticker's outline is cut out of the print, measured against the print
+      const d = describe(p, cardBox()), b2 = (-m.r * Math.PI) / 180, ox = -dx * Math.cos(b2) + dy * Math.sin(b2), oy = -dx * Math.sin(b2) - dy * Math.cos(b2);
+      if (d) (m.cut ||= []).push({ k: d.k, id: d.id, text: d.text, tape: d.tape, x: +(0.5 + ox / w).toFixed(3), y: +(0.5 + oy / w).toFixed(3), s: +(p._s / w).toFixed(3), r: Math.round(p._t - m.r) });
     }
   };
   const wipeMarks = () => { marks = []; setInk(0); drawMarks(); for (const p of P.pieces) if (p._ink) { p._ink = null; p.querySelectorAll(".hk-on").forEach((el) => el.remove()); } hkSeq++; hk.getAnimations({ subtree: true }).forEach((a) => a.cancel()); hk.style.translate = ""; hkAt = "home"; lie(); };
@@ -462,7 +465,7 @@
     if (marks.length >= MARKS) marks.shift();
     marks.push({ x: +((c.x - b.left) / b.width).toFixed(3), y: +((c.y - b.top) / b.height).toFixed(3), r: Math.round(rnd(-14, 14)), ink: +had.toFixed(2), seed: seed++ });
     setTimeout(() => {
-      drawMarks(!reduce()); inkStickers(c, marks[marks.length - 1], b.width * HK_S); sfx.stamp(); buzz(14);
+      inkStickers(c, marks[marks.length - 1], b.width * HK_S); drawMarks(!reduce()); sfx.stamp(); buzz(14);
       if (!reduce()) paper.animate([{ transform: "none" }, { transform: "translateY(1.5px) scale(.995)" }, { transform: "none" }], { duration: 200, easing: "ease-out" });
       setInk(had * 0.42); check();
       sayEl.textContent = had < 0.3 ? "Too faint. Press it on the pad a few more times." : ink < 0.3 ? "Nearly dry now. Ink it again for the next one." : "";

@@ -333,25 +333,38 @@ const svg = (box, body) => `<svg viewBox="${box}" style="display:block;width:100
 let uid = 0;
 // A hanko's print: "I'M VISITING" round the top, ラウファン across the middle, in vermilion. ink (0 to 1) is how much was on the
 // seal: with less, the print is paler, patchier and weaker on one side. plain draws it clean, for the top of the seal itself.
-const hankoSVG = (ink, seed, plain) => {
+// A sticker's outline as SVG, in a box of its own: for cutting it out of a print that went partly onto it.
+const outlineOf = (d) => {
+  if (d.k === "mini" && Object.hasOwn(STICKERS, d.id)) return [24, STICKERS[d.id].svg];
+  if (d.k === "word" && Object.hasOwn(WORDS, d.id)) return [100, `<path d="${WORDS[d.id].shape}"/>`];
+  if (d.k === "label") { const t = labelText(d.text); return t ? [100, `<path d="${labelSVG(t, Object.hasOwn(TAPES, d.tape) ? d.tape : "red").shape}"/>`] : null; }
+  if (d.k !== "app") return null;
+  const app = [...APPS, ME].find((a) => a.id === d.id); if (!app) return null;
+  return [100, app.shape === "free" ? `<image href="${new URL(app.icon, here || location.href).href.replace(/"/g, "%22")}" x="-6" y="-6" width="112" height="112"/>` : `<rect width="100" height="100" rx="28"/>`];
+};
+// cut: the stickers that were under the seal, each { k, id…, x, y, s, r } measured against the print. Where they lay, the paper got no ink.
+const hankoSVG = (ink, seed, plain, cut) => {
+  const holes = (Array.isArray(cut) ? cut : []).filter((c) => c && typeof c === "object").slice(0, 6).map((c) => { const o = outlineOf(c); if (!o) return "";
+    const S = num(c.s, 0.05, 20, 1) * 100; return `<g transform="translate(${(num(c.x, -20, 20, 0.5) * 100).toFixed(1)} ${(num(c.y, -20, 20, 0.5) * 100).toFixed(1)}) rotate(${num(c.r, -360, 360, 0).toFixed(0)}) scale(${(S / o[0]).toFixed(3)}) translate(${-o[0] / 2} ${-o[0] / 2})">${o[1]}</g>`; }).join("");
   const id = "hk" + ++uid, k = num(ink, 0, 1, 1), sd = Math.round(num(seed, 0, 999, 1)), ang = (sd * 47) % 360;
   const fx = plain ? "" : `<filter id="${id}f" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="${sd}" result="n"/>
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 7 ${(-3.3 + 2.6 * k).toFixed(2)}" result="gaps"/><feComposite in="SourceGraphic" in2="gaps" operator="in"/></filter>
     <linearGradient id="${id}g" gradientTransform="rotate(${ang} .5 .5)"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="${(0.25 + 0.75 * k).toFixed(2)}"/></linearGradient>
     <mask id="${id}m"><rect width="100" height="100" fill="url(#${id}g)"/></mask>`;
   return `<svg viewBox="0 0 100 100" style="display:block;width:100%;height:100%;overflow:visible${plain ? "" : `;opacity:${(0.42 + 0.58 * Math.sqrt(k)).toFixed(2)};mix-blend-mode:multiply`}" aria-hidden="true">
-    <defs><path id="${id}p" d="M17 50a33 33 0 0 1 66 0"/>${fx}</defs>
-    <g ${plain ? "" : `filter="url(#${id}f)" mask="url(#${id}m)"`} fill="#cf3528" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif" font-weight="800">
+    <defs><path id="${id}p" d="M17 50a33 33 0 0 1 66 0"/>${fx}${holes ? `<filter id="${id}k" x="-50%" y="-50%" width="200%" height="200%"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
+      <mask id="${id}h" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="120"><rect x="-10" y="-10" width="120" height="120" fill="#fff"/><g filter="url(#${id}k)">${holes}</g></mask>` : ""}</defs>
+    <g ${holes ? `mask="url(#${id}h)"` : ""}><g ${plain ? "" : `filter="url(#${id}f)" mask="url(#${id}m)"`} fill="#cf3528" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif" font-weight="800">
       <circle cx="50" cy="50" r="45.5" fill="none" stroke="#cf3528" stroke-width="${(4 + 1 * k).toFixed(1)}"/>
       <text font-size="8.6" letter-spacing="1.3" font-family="'Plus Jakarta Sans',system-ui,sans-serif"><textPath href="#${id}p" startOffset="50%" text-anchor="middle">I’M VISITING</textPath></text>
       <g text-anchor="middle" font-family="'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif" font-weight="700" stroke="#cf3528" stroke-width="0.8" stroke-linejoin="round">
         <text x="62" y="54" font-size="19">ラ</text><text x="62" y="75" font-size="19">ウ</text>
         <text x="39" y="49" font-size="17">フ</text><text x="42" y="60" font-size="14">ァ</text><text x="39" y="79" font-size="17">ン</text>
       </g>
-    </g></svg>`;
+    </g></g></svg>`;
 };
 const draw = (d) => {
-  if (d.k === "hanko") return hankoSVG(d.ink, d.seed);
+  if (d.k === "hanko") return hankoSVG(d.ink, d.seed, false, d.cut);
   if (d.k === "mini" && Object.hasOwn(STICKERS, d.id)) return svg("0 0 24 24", STICKERS[d.id].svg);
   if (d.k === "word" && Object.hasOwn(WORDS, d.id)) return svg("0 0 100 100", WORDS[d.id].svg);
   if (d.k === "label") { const t = labelText(d.text); return t ? svg("0 0 100 100", labelSVG(t, Object.hasOwn(TAPES, d.tape) ? d.tape : "red").svg) : ""; }
