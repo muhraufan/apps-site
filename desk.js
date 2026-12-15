@@ -135,6 +135,31 @@
     e.preventDefault(); spinTo(i); press();
   }, true);
   setTape("red"); showAt(); drawStrip();
+  // A label can be thrown away: drag it back onto the label maker. It leaves the mat and is no longer kept for the next visit.
+  { let lab = null, x0 = 0, y0 = 0; const tipEl = $(".tip", lmPeek);
+    const overMaker = (e) => { const b = lmPeek.getBoundingClientRect(); return e.clientX < b.right + 36 && e.clientY > b.top - 30 && e.clientY < b.bottom + 30; }; // by the finger: the mat keeps the label itself from going that far
+    const stop = () => { lab = null; stage.classList.remove("lm-bin", "lm-over"); tipEl.textContent = "Make a label"; };
+    addEventListener("pointerdown", (e) => { const el = e.target.closest && e.target.closest(".label"); if (el && P.pieces.includes(el)) { lab = el; x0 = e.clientX; y0 = e.clientY; } }, true);
+    addEventListener("pointermove", (e) => {
+      if (!lab) return;
+      if (!stage.classList.contains("lm-bin")) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return; stage.classList.add("lm-bin"); tipEl.textContent = "Drop it here to throw it away"; }
+      stage.classList.toggle("lm-over", overMaker(e));
+    }, true);
+    const up = (e) => {
+      const el = lab, bin = el && stage.classList.contains("lm-bin") && overMaker(e); stop();
+      if (!bin) return;
+      setTimeout(() => { // after the pack has let go of it
+        const i = P.pieces.indexOf(el); if (i < 0) return; P.pieces.splice(i, 1);
+        const kept = store.get("pack.labels", []), k = kept.findIndex((l) => P.labelText(l.text) === el.dataset.label && l.tape === el.dataset.tape);
+        if (k >= 0) { kept.splice(k, 1); store.set("pack.labels", kept); }
+        sfx.snip(); buzz(8); el.style.pointerEvents = "none"; el.getAnimations().forEach((a) => a.cancel());
+        const b = lmPeek.getBoundingClientRect(), a = el.getBoundingClientRect(), dx = b.left + b.width * 0.3 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+        if (reduce()) { el.remove(); return; }
+        el.animate([{ translate: "0 0", scale: 1, opacity: 1 }, { translate: `${dx}px ${dy}px`, scale: 0.3, opacity: 0 }], { duration: 240, easing: "cubic-bezier(0.4, 0, 0.8, 0.4)", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+      }, 0);
+    };
+    addEventListener("pointerup", up, true); addEventListener("pointercancel", stop, true);
+  }
   // the labels made on earlier visits are in the pack with the rest
   for (const l of store.get("pack.labels", [])) { const G = P.G, t = P.labelText(l.text); if (t && P.TAPES[l.tape]) P.addLabel(t, l.tape, (l.x / 100) * G.W, (l.y / 100) * G.H, l.t || 0); }
 

@@ -23,6 +23,9 @@
 #lm-peek .tip { left: 78px; top: 50%; margin-top: -14px; translate: -6px 0; }
 @media (hover: hover) and (pointer: fine) { .opened #lm-peek:hover { translate: 14px 0; } #lm-peek:hover .tip { translate: 0 0; } }
 .opened #lm-peek:active { translate: 8px 0; }
+/* a label is being carried: the label maker comes out to take it back */
+.opened.lm-bin #lm-peek { translate: 14px 0; } .lm-bin #lm-peek .tip { opacity: 1; translate: 0 0; }
+.opened.lm-over #lm-peek { translate: 22px 0; }
 
 #pc-peek { top: 0; left: 79%; width: 210px; height: 104px; margin-left: -105px; translate: 0 -110%; }
 .opened #pc-peek { translate: 0 0; }
